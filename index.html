@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mubinjon trading diary</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0D11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mubinjon">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0B0D11; --bg2:#0F1217; --panel:#161A21; --panel-hi:#1C212A;
+    --line:rgba(255,255,255,.07); --line-strong:rgba(255,255,255,.12);
+    --txt:#E7EAF0; --dim:#8B94A4; --faint:#5A6373;
+    --green:#34D08A; --green-bg:rgba(52,208,138,.12); --green-line:rgba(52,208,138,.6);
+    --red:#FF5A6E;  --red-bg:rgba(255,90,110,.12);   --red-line:rgba(255,90,110,.55);
+    --steel:#5B8CFF;
+    --ui:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --mono:"Consolas","SF Mono",ui-monospace,"Cascadia Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(91,140,255,.06), transparent 60%),var(--bg);
+    color:var(--txt); font-family:var(--ui); -webkit-font-smoothing:antialiased; padding:18px 14px 40px;
+  }
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .shell{max-width:760px;margin:0 auto}
+
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .brand{display:flex;flex-direction:column;line-height:1.05}
+  .brand .t{font-size:20px;font-weight:600;letter-spacing:.2px}
+  .brand .s{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:2px;margin-top:4px}
+  .grow{flex:1}
+  .status{font-size:12px;color:var(--faint);font-family:var(--mono)}
+
+  .bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:11px;
+    padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--ui);transition:.14s;user-select:none}
+  .btn:hover{border-color:var(--line-strong)}
+  .btn.primary{background:var(--steel);border-color:var(--steel);color:#fff}
+  .btn.ghost{background:transparent;color:var(--dim)}
+  .btn.ghost:hover{color:var(--txt)}
+  input[type=file]{display:none}
+  .hint{border:1px dashed var(--line);border-radius:14px;padding:13px 15px;color:var(--dim);
+    font-size:13px;margin-bottom:16px;background:rgba(91,140,255,.04);line-height:1.5}
+  .hint b{color:var(--txt)}
+
+  .monthbar{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .nav{width:34px;height:34px;border-radius:11px;background:var(--panel);border:1px solid var(--line);
+    color:var(--dim);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+  .nav:hover{border-color:var(--line-strong);color:var(--txt)}
+  .mtitle{font-size:17px;font-weight:600;min-width:140px}
+  .stats{margin-left:auto;display:flex;gap:18px;align-items:baseline}
+  .stat{display:flex;flex-direction:column;align-items:flex-end}
+  .stat .k{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:1px}
+  .stat .v{font-size:15px;font-weight:600}
+
+  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px}
+  .wd{text-align:center;font-size:11px;color:var(--faint);letter-spacing:1px;text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .day{position:relative;aspect-ratio:1/1;border-radius:16px;border:1px solid var(--line);background:var(--panel);
+    cursor:pointer;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:9px 9px 11px;
+    transition:transform .14s ease,border-color .14s ease,background .14s ease;text-align:left}
+  .day:hover{transform:translateY(-2px);border-color:var(--line-strong)}
+  .day:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+  .day .num{font-size:13px;color:var(--dim);font-weight:600}
+  .day .pl{font-size:15px;font-weight:700;align-self:flex-start}
+  .day .bar{position:absolute;left:9px;right:9px;bottom:0;height:3px;border-radius:3px;background:var(--line)}
+  .day.empty{visibility:hidden;cursor:default}
+  .day.green{background:linear-gradient(180deg,var(--green-bg),transparent 70%),var(--panel);border-color:rgba(52,208,138,.22)}
+  .day.green .pl{color:var(--green)} .day.green .bar{background:var(--green-line)}
+  .day.red{background:linear-gradient(180deg,var(--red-bg),transparent 70%),var(--panel);border-color:rgba(255,90,110,.2)}
+  .day.red .pl{color:var(--red)} .day.red .bar{background:var(--red-line)}
+  .day.flat .pl{color:var(--faint);font-weight:600;font-size:13px}
+  .day.today{box-shadow:0 0 0 2px var(--steel) inset}
+  .day.today .num{color:var(--steel)}
+
+  .ov{position:fixed;inset:0;background:rgba(5,7,10,.66);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .ov.show{display:flex}
+  .sheet{width:100%;max-width:480px;background:var(--bg2);border:1px solid var(--line-strong);
+    border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;animation:rise .2s ease}
+  @keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .sheet-h{position:sticky;top:0;background:var(--bg2);display:flex;align-items:center;gap:10px;
+    padding:16px 18px;border-bottom:1px solid var(--line);z-index:2}
+  .sheet-h .dt{font-size:17px;font-weight:600}
+  .sheet-h .wkd{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:1px}
+  .chip{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:15px;padding:5px 11px;border-radius:10px;background:var(--panel)}
+  .x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);
+    font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .sheet-b{padding:16px 18px 26px}
+  .seclbl{font-size:11px;color:var(--faint);letter-spacing:1.5px;text-transform:uppercase;margin:4px 0 9px}
+  textarea{width:100%;min-height:84px;resize:vertical;background:var(--panel);color:var(--txt);border:1px solid var(--line);
+    border-radius:13px;padding:12px;font-family:var(--ui);font-size:14px;line-height:1.5}
+  textarea:focus{outline:none;border-color:var(--steel)}
+  .save{margin-top:9px;background:var(--steel);color:#fff;border:none;border-radius:11px;padding:9px 16px;
+    font-size:13px;font-weight:600;cursor:pointer;font-family:var(--ui)}
+  .save.ok{background:var(--green)}
+  .trades{margin-top:22px;display:flex;flex-direction:column;gap:8px}
+  .trow{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:13px;
+    padding:11px 13px;cursor:pointer;transition:.14s;text-align:left;width:100%}
+  .trow:hover{border-color:var(--line-strong);background:var(--panel-hi)}
+  .arr{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+  .arr.up{background:var(--green-bg);color:var(--green)} .arr.down{background:var(--red-bg);color:var(--red)}
+  .arr.none{background:var(--panel-hi);color:var(--dim)}
+  .trow .pr{font-weight:600;font-size:14px} .trow .tm{font-size:11px;color:var(--faint)}
+  .trow .pf{margin-left:auto;font-family:var(--mono);font-weight:700;font-size:14px}
+  .empty-tr{color:var(--faint);font-size:13px;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:13px}
+
+  .ttabs{display:flex;gap:8px;margin-bottom:14px}
+  .ttab{flex:1;text-align:center;padding:10px;border-radius:11px;border:1px solid var(--line);color:var(--dim);font-size:14px;font-weight:600}
+  .ttab.active{border-color:var(--steel);color:var(--txt);background:rgba(91,140,255,.08)}
+  .tdate{text-align:center;color:var(--faint);font-family:var(--mono);font-size:13px;margin-bottom:14px}
+  .tr1{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .tr1 .star{color:#E0A82E;font-size:15px}
+  .tr1 .pair{font-size:16px;font-weight:600}
+  .tr1 .pct{color:var(--green);font-weight:700;font-family:var(--mono)}
+  .tr1 .clock{margin-left:auto;font-family:var(--mono);font-size:15px}
+  .tr2{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .tr2 .mono{font-size:16px;font-weight:700}
+  .grid3{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:14px}
+  .cell .lbl{font-size:11px;color:var(--faint);margin-bottom:3px}
+  .cell .val{font-family:var(--mono);font-size:15px;font-weight:600}
+  .cell.r{text-align:right}
+  .candle{justify-self:center;font-family:var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:5px 10px;font-size:13px}
+  .fbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:14px}
+  .fbox .l1{text-align:center;font-size:15px;margin-bottom:5px}
+  .fbox .l2{text-align:center;font-size:14px;color:var(--dim)}
+  .fbox b{font-weight:700}
+  .tid{font-size:12px;color:var(--dim);margin-bottom:14px;word-break:break-all}
+  .tid .mono{color:var(--txt)}
+  .prices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .prices .cell:last-child{text-align:right}
+
+  @media (max-width:520px){
+    .day{border-radius:13px;padding:7px 7px 9px}
+    .day .pl{font-size:13px} .day .num{font-size:12px}
+    .stats{gap:12px}
+  }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top">
+    <div class="brand"><span class="t">mubinjon trading diary</span><span class="s">Pocket Option · журнал</span></div>
+    <span class="grow"></span>
+    <span class="status" id="status">нет данных</span>
+  </div>
+
+  <div class="bar2">
+    <label class="btn primary" for="fileTrades">⭳ Импорт сделок</label>
+    <button class="btn ghost" id="expNotes">Экспорт заметок</button>
+    <label class="btn ghost" for="fileNotes">Импорт заметок</label>
+    <input type="file" id="fileTrades" accept=".json,application/json">
+    <input type="file" id="fileNotes" accept=".json,application/json">
+  </div>
+
+  <div class="hint" id="hint">Нажми <b>«Импорт сделок»</b> и выбери файл <b>trades.json</b>. Для пробы можно импортировать <b>sample-trades.json</b>. Заметки сохраняются на этом компьютере.</div>
+
+  <div class="monthbar">
+    <button class="nav" id="prev">‹</button>
+    <div class="mtitle" id="mtitle">—</div>
+    <button class="nav" id="next">›</button>
+    <div class="stats">
+      <div class="stat"><span class="k">за месяц</span><span class="v mono" id="mnet">$0.00</span></div>
+      <div class="stat"><span class="k">дней +/−</span><span class="v mono" id="mdays">0 / 0</span></div>
+    </div>
+  </div>
+
+  <div class="wk">
+    <div class="wd">Пн</div><div class="wd">Вт</div><div class="wd">Ср</div><div class="wd">Чт</div>
+    <div class="wd">Пт</div><div class="wd">Сб</div><div class="wd">Вс</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="ov" id="dayOv"><div class="sheet">
+  <div class="sheet-h">
+    <div><div class="dt" id="dDate">—</div><div class="wkd" id="dWkd"></div></div>
+    <div class="chip mono" id="dChip">—</div>
+    <button class="x" data-close="dayOv">✕</button>
+  </div>
+  <div class="sheet-b">
+    <div class="seclbl">Заметка</div>
+    <textarea id="dNote" placeholder="Запиши мысли по этому дню: настрой, что сработало, ошибки…"></textarea>
+    <button class="save" id="dSave">Сохранить</button>
+    <div class="trades" id="dTrades"></div>
+  </div>
+</div></div>
+
+<div class="ov" id="trOv"><div class="sheet">
+  <div class="sheet-h"><div class="dt">Сделка</div><button class="x" data-close="trOv" style="margin-left:auto">✕</button></div>
+  <div class="sheet-b" id="trBody"></div>
+</div></div>
+
+<script>
+/* ---- безопасное хранилище: localStorage на ПК, фолбэк в память (в превью) ---- */
+const Store=(function(){
+  let mem={},ok=false;
+  try{localStorage.setItem('__t','1');localStorage.removeItem('__t');ok=true;}catch(e){ok=false;}
+  return{
+    get(k){try{return ok?localStorage.getItem(k):(k in mem?mem[k]:null);}catch(e){return k in mem?mem[k]:null;}},
+    set(k,v){try{ok?localStorage.setItem(k,v):(mem[k]=v);}catch(e){mem[k]=v;}},
+    ok
+  };
+})();
+
+const pad=n=>String(n).padStart(2,'0');
+const round2=n=>Math.round(n*100)/100;
+const fmt=n=>(n>0?'+':n<0?'−':'')+'$'+Math.abs(round2(n)).toFixed(2);
+const num=(v,d)=>typeof v==='number'&&isFinite(v)?v.toFixed(d):'—';
+const str=v=>(v===undefined||v===null||v==='')?'—':v;
+
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MCAP=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WDAYS=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+
+let trades=[], byDate={}, view={};
+const now=new Date();
+const todayKey=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+
+function readNotes(){try{return JSON.parse(Store.get('diary_notes')||'{}');}catch(e){return {};}}
+function writeNotes(o){Store.set('diary_notes',JSON.stringify(o));}
+function saveTrades(){Store.set('diary_trades',JSON.stringify(trades));}
+function loadTrades(){try{const a=JSON.parse(Store.get('diary_trades')||'[]');if(Array.isArray(a))trades=a;}catch(e){}}
+
+function keyOf(t){return t.id||((t.date||'')+'|'+(t.openTime||t.time||'')+'|'+(t.pair||''));}
+function mergeTrades(arr){
+  const map={}; trades.forEach(t=>map[keyOf(t)]=t);
+  arr.forEach(t=>{if(t&&typeof t==='object')map[keyOf(t)]=t;});
+  trades=Object.values(map);
+}
+function groupByDate(){
+  byDate={}; trades.forEach(t=>{const k=t.date; if(!k)return; (byDate[k]=byDate[k]||[]).push(t);});
+  Object.values(byDate).forEach(l=>l.sort((a,b)=>String(a.openTime||a.time||'').localeCompare(String(b.openTime||b.time||''))));
+}
+function dayNet(key){return (byDate[key]||[]).reduce((s,t)=>s+(+t.profit||0),0);}
+function latestMonth(){const ks=Object.keys(byDate);if(!ks.length)return null;ks.sort();const k=ks[ks.length-1];const p=k.split('-');return{year:+p[0],month:+p[1]-1};}
+
+function buildGrid(){
+  const {year,month}=view;
+  document.getElementById('mtitle').textContent=MCAP[month]+' '+year;
+  const grid=document.getElementById('grid'); grid.innerHTML='';
+  const lead=(new Date(year,month,1).getDay()+6)%7;
+  const dim=new Date(year,month+1,0).getDate();
+  for(let i=0;i<lead;i++){const e=document.createElement('div');e.className='day empty';grid.appendChild(e);}
+  let net=0,g=0,r=0;
+  for(let d=1;d<=dim;d++){
+    const key=year+'-'+pad(month+1)+'-'+pad(d);
+    const list=byDate[key];
+    const n=dayNet(key);
+    let cls='flat',label='';
+    if(list&&list.length){ if(n>0){cls='green';label=fmt(n);net+=n;g++;} else if(n<0){cls='red';label=fmt(n);net+=n;r++;} else {label='$0.00';} }
+    const b=document.createElement('button');
+    b.className='day '+cls+(key===todayKey?' today':'');
+    b.innerHTML='<span class="num">'+d+'</span><span class="pl">'+label+'</span><span class="bar"></span>';
+    b.onclick=()=>openDay(key);
+    grid.appendChild(b);
+  }
+  const mnet=document.getElementById('mnet');
+  mnet.textContent=fmt(net); mnet.className='v mono '+(net>0?'pos':net<0?'neg':'');
+  document.getElementById('mdays').innerHTML='<span class="pos">'+g+'</span> / <span class="neg">'+r+'</span>';
+}
+
+function openDay(key){
+  const dt=new Date(key+'T00:00:00');
+  document.getElementById('dDate').textContent=dt.getDate()+' '+MONTHS[dt.getMonth()]+' '+dt.getFullYear();
+  document.getElementById('dWkd').textContent=WDAYS[dt.getDay()];
+  const list=byDate[key]||[]; const n=dayNet(key);
+  const chip=document.getElementById('dChip');
+  chip.textContent=list.length?fmt(n):'нет сделок';
+  chip.className='chip mono '+(n>0?'pos':n<0?'neg':'');
+  const notes=readNotes();
+  const ta=document.getElementById('dNote'); ta.value=notes[key]||'';
+  document.getElementById('dSave').onclick=function(){const o=readNotes();o[key]=ta.value;writeNotes(o);this.textContent='Сохранено ✓';this.classList.add('ok');setTimeout(()=>{this.textContent='Сохранить';this.classList.remove('ok');},1400);};
+  const box=document.getElementById('dTrades');
+  let html='<div class="seclbl">Сделки '+(list.length?'('+list.length+')':'')+'</div>';
+  if(!list.length) html+='<div class="empty-tr">В этот день сделок не было</div>';
+  else list.forEach((t,i)=>{
+    const p=+t.profit||0, ar=t.dir==='up'?'up':t.dir==='down'?'down':'none', sym=t.dir==='up'?'↑':t.dir==='down'?'↓':'·';
+    html+='<button class="trow" data-i="'+i+'" data-k="'+key+'">'+
+      '<span class="arr '+ar+'">'+sym+'</span>'+
+      '<span><div class="pr">'+str(t.pair)+'</div><div class="tm">'+str(t.time||t.openTime)+(t.forecast?' · '+String(t.forecast).toLowerCase():'')+'</div></span>'+
+      '<span class="pf '+(p>0?'pos':p<0?'neg':'')+'">'+fmt(p)+'</span></button>';
+  });
+  box.innerHTML=html;
+  box.querySelectorAll('.trow').forEach(el=>el.onclick=()=>openTrade(el.dataset.k,+el.dataset.i));
+  show('dayOv');
+}
+
+function openTrade(key,i){
+  const t=byDate[key][i]; const p=+t.profit||0, win=p>0, neg=p<0;
+  const payTxt=typeof t.payout==='number'?'$'+t.payout.toFixed(2):'—';
+  const pf=fmt(p);
+  const ar=t.dir==='up'?'up':t.dir==='down'?'down':'none', sym=t.dir==='up'?'↑':t.dir==='down'?'↓':'·';
+  const fc=str(t.forecast), fcCls=t.dir==='up'?'pos':t.dir==='down'?'neg':'';
+  const pd=t.pointsDiff;
+  document.getElementById('trBody').innerHTML=
+    '<div class="ttabs"><div class="ttab">Открытые</div><div class="ttab active">Закрытые</div></div>'+
+    '<div class="tdate">'+str(t.date)+'</div>'+
+    '<div class="tr1"><span class="star">★</span><span class="pair">'+str(t.pair)+'</span>'+
+      '<span class="pct">'+(t.payoutPct!=null?'+'+t.payoutPct+'%':'')+'</span><span class="clock">'+str(t.time||t.openTime)+'</span></div>'+
+    '<div class="tr2"><span class="arr '+ar+'">'+sym+'</span>'+
+      '<span class="mono">'+(t.stake!=null?'$'+t.stake:'—')+'</span>'+
+      '<span class="mono '+(win?'pos':'')+'">'+payTxt+'</span>'+
+      '<span class="mono '+(win?'pos':neg?'neg':'')+'">'+pf+'</span></div>'+
+    '<div class="grid3"><div class="cell"><div class="lbl">Время открытия</div><div class="val">'+str(t.openTime)+'</div></div>'+
+      '<div class="candle">'+str(t.candle)+'</div>'+
+      '<div class="cell r"><div class="lbl">Время закрытия</div><div class="val">'+str(t.closeTime)+'</div></div></div>'+
+    '<div class="fbox"><div class="l1">Ваш прогноз: <b class="'+fcCls+'">'+fc+'</b></div>'+
+      '<div class="l2">Выплата: <span class="mono '+(win?'pos':'')+'">'+payTxt+'</span> &nbsp; Прибыль: <span class="mono '+(win?'pos':neg?'neg':'')+'">'+pf+'</span></div></div>'+
+    '<div class="tid">Сделка: <span class="mono">'+str(t.id)+'</span></div>'+
+    '<div class="prices"><div class="cell"><div class="lbl">Цена открытия</div><div class="val">'+num(t.openPrice,5)+'</div></div>'+
+      '<div class="cell"><div class="lbl">Цена закрытия</div><div class="val">'+num(t.closePrice,5)+'</div></div>'+
+      '<div class="cell"><div class="lbl">Разница</div><div class="val '+(pd<0?'neg':pd>0?'pos':'')+'">'+(typeof pd==='number'?(pd>0?'+':'')+pd+' пт':'—')+'</div></div></div>';
+  show('trOv');
+}
+
+function updateStatus(){
+  const s=document.getElementById('status');
+  s.textContent=trades.length?('сделок: '+trades.length):'нет данных';
+  document.getElementById('hint').style.display=trades.length?'none':'block';
+}
+
+function show(id){document.getElementById(id).classList.add('show');}
+function hide(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide(b.dataset.close));
+document.querySelectorAll('.ov').forEach(ov=>ov.addEventListener('click',e=>{if(e.target===ov)hide(ov.id);}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide('trOv');hide('dayOv');}});
+
+document.getElementById('prev').onclick=()=>{let m=view.month-1,y=view.year;if(m<0){m=11;y--;}view={year:y,month:m};buildGrid();};
+document.getElementById('next').onclick=()=>{let m=view.month+1,y=view.year;if(m>11){m=0;y++;}view={year:y,month:m};buildGrid();};
+
+const fileTrades=document.getElementById('fileTrades');
+fileTrades.onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const arr=JSON.parse(rd.result);
+      if(!Array.isArray(arr))throw 0;
+      mergeTrades(arr); saveTrades(); groupByDate();
+      const lm=latestMonth(); if(lm)view=lm;
+      buildGrid(); updateStatus();
+    }catch(err){alert('Не удалось прочитать файл. Нужен trades.json — список сделок в формате JSON.');}
+    fileTrades.value='';
+  };
+  rd.readAsText(f);
+};
+
+document.getElementById('expNotes').onclick=()=>{
+  const blob=new Blob([JSON.stringify(readNotes(),null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='notes-backup.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+const fileNotes=document.getElementById('fileNotes');
+fileNotes.onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{const o=JSON.parse(rd.result);if(typeof o!=='object'||Array.isArray(o))throw 0;
+      const cur=readNotes(); Object.assign(cur,o); writeNotes(cur); alert('Заметки импортированы.');
+    }catch(err){alert('Не удалось прочитать файл заметок.');}
+    fileNotes.value='';
+  };
+  rd.readAsText(f);
+};
+
+/* старт */
+loadTrades(); groupByDate();
+const lm=latestMonth();
+view=lm||{year:now.getFullYear(),month:now.getMonth()};
+buildGrid(); updateStatus();
+
+/* офлайн-режим */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+</script>
+</body>
+</html>
